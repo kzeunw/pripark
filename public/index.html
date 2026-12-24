@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pripark</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>pripark</h1>
+    <p id="status" role="status">Loading the latest edition…</p>
+  </div>
+  <nav id="filters" aria-label="Filter by field"></nav>
+</header>
+<main>
+  <p id="new" hidden><span id="new-text"></span> <button id="new-only" aria-pressed="false">Show only new</button> <button id="new-clear">Mark all as seen</button></p>
+  <div id="edition"></div>
+</main>
+<footer id="foot" hidden>
+  <p><a href="archive.html">Browse and search every past entry</a></p>
+  <details>
+    <summary>How stories are chosen</summary>
+    <p><b>Breaking</b> and <b>Trending</b> measure attention: how many independent outlets carry a story, how fast they picked it up, how it is doing on Hacker News, Lobsters, Mastodon and Bluesky, which experts are talking about it, and whether those agree. The score halves about every 22 hours.</p>
+    <p><b>On the radar</b> ignores popularity. It holds what a specialist would regret missing: exploited flaws, major releases, first-party research and notable papers.</p>
+    <p><b>Exploited in the wild</b> is every addition to CISA’s catalog in the past week, unfiltered.</p>
+    <p>News outside the three fields appears only when it is much bigger than the rest.</p>
+  </details>
+  <details id="health"><summary></summary><ul></ul></details>
+</footer>
+<button id="fresh" hidden></button>
+<script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>pripark archive</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1><a href="./">pripark</a> <span>archive</span></h1>
+    <p id="status" role="status">Loading the archive…</p>
+  </div>
+  <nav id="filters" aria-label="Filter by field"></nav>
+</header>
+<main>
+  <div id="find">
+    <input id="q" type="search" placeholder="Search every past entry" aria-label="Search every past entry" autocomplete="off" spellcheck="false">
+    <select id="month" aria-label="Month"></select>
+  </div>
+  <div id="list"></div>
+  <p id="older" hidden><button id="older-go"></button></p>
+</main>
+<script src="archive.js" type="module"></script>
+</body>
+</html>

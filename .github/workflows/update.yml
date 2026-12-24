@@ -1,0 +1,85 @@
+# Refreshes the news, saves its memory and archive, and publishes the site.
+name: Update pripark
+
+on:
+  schedule:
+    # Three times an hour, away from the busy start of the hour. GitHub may run it a little late.
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write   # save data to the news-data branch
+  pages: write      # publish the site
+  id-token: write   # prove to Pages where the site came from
+  actions: write    # keep this schedule switched on
+
+# One run at a time, so two runs can never overwrite each other's data.
+concurrency:
+  group: update-pripark
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # The news-data branch holds the archive and the rolling week of articles. Before it
+      # exists, the data/ folder uploaded with the code (if any) is the starting point.
+      # If GitHub cannot be asked, stop: guessing "no data yet" would lose the archive.
+      - name: Load saved data
+        run: |
+          code=0
+          git ls-remote --exit-code --heads "$REMOTE" refs/heads/news-data > /dev/null || code=$?
+          if [ "$code" = 0 ]; then
+            rm -rf data
+            git clone --quiet --depth 1 --branch news-data "$REMOTE" data
+            rm -rf data/.git
+          elif [ "$code" = 2 ]; then
+            echo "No saved data yet: this is the first run."
+          else
+            exit "$code"
+          fi
+
+      - name: Refresh the news and build the site
+        run: npm run build
+
+      # One commit, replaced each time, so the repository never grows with old copies.
+      - name: Save data
+        run: |
+          cd data
+          git init --quiet --initial-branch news-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all --force
+          git commit --quiet --message "Data as of $(date -u '+%Y-%m-%d %H:%M') UTC"
+          for try in 1 2 3; do
+            git push --quiet --force "$REMOTE" news-data && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      # GitHub switches off schedules in public repositories after 60 days without activity.
+      - name: Keep the schedule on
+        if: always()
+        continue-on-error: true
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
