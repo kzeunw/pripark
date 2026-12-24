@@ -1,0 +1,16 @@
+{
+  "name": "pripark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-updating tech newsletter: security, AI, software engineering",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node src/build.js",
+    "refresh": "node src/pipeline.js",
+    "desk": "node src/desk.js",
+    "check-sources": "node src/check-sources.js",
+    "test": "node --test"
+  }
+}
