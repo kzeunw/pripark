@@ -1,9 +1,13 @@
 # Refreshes the news, saves its memory and archive, and publishes the site.
+#
+# GitHub's own timer (schedule) often skips runs for hours, so each run also starts the
+# next one. The pause between them is the "timer" environment's wait timer, set once under
+# Settings > Environments > timer > Wait timer > 15 minutes. Waiting uses no machine.
 name: Update pripark
 
 on:
   schedule:
-    # Three times an hour, away from the busy start of the hour. GitHub may run it a little late.
+    # Only a safety net: restarts the chain if it ever breaks.
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
   push:
@@ -13,17 +17,16 @@ permissions:
   contents: write   # save data to the news-data branch
   pages: write      # publish the site
   id-token: write   # prove to Pages where the site came from
-  actions: write    # keep this schedule switched on
-
-# One run at a time, so two runs can never overwrite each other's data.
-concurrency:
-  group: update-pripark
-  cancel-in-progress: false
+  actions: write    # start the next run, and keep the schedule switched on
 
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    # One update at a time, so two runs can never overwrite each other's data.
+    concurrency:
+      group: update-pripark
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -83,3 +86,30 @@ jobs:
         if: always()
         continue-on-error: true
         run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+
+  # Runs even if the update failed, so one bad run does not stop the ones after it.
+  next:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: timer
+    env:
+      GH_TOKEN: ${{ github.token }}
+      API: repos/${{ github.repository }}/actions
+    steps:
+      - name: Start the next update
+        run: |
+          started=$(gh api "$API/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          age=$(( $(date +%s) - $(date -d "$started" +%s) ))
+          if [ "$age" -lt 480 ]; then
+            echo "::warning title=Wait timer missing::Settings > Environments > timer > Wait timer: 15 minutes. Until then only GitHub's unreliable schedule updates the site."
+            exit 0
+          fi
+          # Only the newest run carries on, so there is never more than one chain.
+          newest=$(gh api "$API/workflows/update.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$GITHUB_RUN_ID" ]; then
+            echo "A newer run has already taken over."
+            exit 0
+          fi
+          gh api --method POST "$API/workflows/update.yml/dispatches" -f ref="$GITHUB_REF_NAME"
