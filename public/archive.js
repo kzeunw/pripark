@@ -1,4 +1,4 @@
-import { $, el, getJson, FIELDS, plural, readAt, summary, sources, cveLinks } from './common.js';
+import { $, el, getJson, FIELDS, fieldName, plural, readAt, summary, sources, cveLinks } from './common.js';
 
 const PAGE = 150; // rows drawn at a time
 const LABEL = { breaking: 'Breaking', trending: 'Trending', radar: 'Radar', exploited: 'Exploited', earlier: 'Noted' };
@@ -60,8 +60,8 @@ async function show() {
   $('older').hidden = complete && hits.length <= limit;
   $('older-go').textContent = 'Show older entries';
 
-  $('filters').replaceChildren(...FIELDS.map(([id, name]) =>
-    el('button', { 'aria-pressed': String(field === id), onclick: () => { field = id; reset(); } }, name)));
+  $('filters').replaceChildren(...FIELDS.map((f) =>
+    el('button', { 'aria-pressed': String(field === f[0]), onclick: () => { field = f[0]; reset(); } }, fieldName(f))));
 }
 
 const fail = () => { $('status').textContent = 'The archive could not be loaded. Reload to try again.'; };

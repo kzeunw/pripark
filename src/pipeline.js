@@ -25,8 +25,8 @@ export function remember(items, articles, now) {
       const richer = a.feed && !p.feed ? a : p;
       items[a.key] = {
         ...p, ...(a.feed || !p.feed ? { title: a.title, name: a.name, weight: Math.max(a.weight, p.weight), kind: a.kind ?? p.kind } : {}),
-        cat: p.cat ?? a.cat, primary: p.primary || a.primary, feed: p.feed || a.feed, person: p.person ?? a.person,
-        text: (a.text ?? '').length > (p.text ?? '').length ? a.text : p.text, url: richer.url,
+        cat: (a.feed && a.cat) || p.cat || a.cat, primary: p.primary || a.primary, feed: p.feed || a.feed, person: p.person ?? a.person,
+        text: a.kind === 'outage' || (a.text ?? '').length > (p.text ?? '').length ? a.text : p.text, url: richer.url,
         published: Math.min(p.published, a.published),
       };
     }
@@ -115,13 +115,13 @@ export async function refresh({ log = () => {} } = {}) {
 
   const scored = clusters.map((c) => ({ c, s: scoreStory(c, now), main: pickMain(c) })).filter((x) => x.s.status);
   const pick = (st, by, n) => scored.filter((x) => x.s.status === st).sort((a, b) => b.s[by] - a.s[by]).slice(0, n);
-  const radar = ['security', 'ai', 'dev'].flatMap((cat) => {
+  const radar = ['security', 'ai', 'dev', 'cloud'].flatMap((cat) => {
     let papers = 0;
     return pick('radar', 'merit', Infinity).filter((x) => x.s.cat === cat && (!x.s.paper || ++papers <= 4)).slice(0, LIMITS.radarPerCategory);
   });
   const chosen = [...pick('breaking', 'heat', 6), ...pick('trending', 'heat', LIMITS.trending), ...radar, ...pick('earlier', 'peak', LIMITS.earlier)];
 
-  const thin = chosen.filter((x) => !state.enriched[x.main.key] && !x.main.paywall && (x.main.text ?? '').length < 220).slice(0, LIMITS.enrichPerRun);
+  const thin = chosen.filter((x) => !state.enriched[x.main.key] && !x.main.paywall && x.main.kind !== 'outage' && (x.main.text ?? '').length < 220).slice(0, LIMITS.enrichPerRun);
   const leads = await mapLimit(thin, 12, (x) => readLead(x.main.url));
   thin.forEach((x, i) => (state.enriched[x.main.key] = { text: leads[i].ok ? leads[i].value : '', at: now }));
 

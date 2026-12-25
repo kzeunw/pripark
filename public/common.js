@@ -30,7 +30,9 @@ export async function getJson(path) {
   return res.json();
 }
 
-export const FIELDS = [['all', 'All'], ['security', 'Security'], ['ai', 'AI'], ['dev', 'Engineering'], ['general', 'Beyond']];
+export const FIELDS = [['all', 'All'], ['security', 'Security'], ['ai', 'AI'], ['dev', 'Engineering'], ['cloud', 'Cloud', ' & infrastructure'], ['general', 'Beyond']];
+/** The second half of a long name is dropped on narrow screens. */
+export const fieldName = ([, name, rest]) => [name, rest && el('i', {}, rest)];
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 export const readAt = (s) => el('p', { class: 'meta' }, 'Read at ', link(s.url, s.source), s.paywall && ' (subscription)');

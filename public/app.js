@@ -1,4 +1,4 @@
-import { $, HOUR, el, link, store, getJson, FIELDS, plural, readAt, summary, sources, cveLinks } from './common.js';
+import { $, HOUR, el, link, store, getJson, FIELDS, fieldName, plural, readAt, summary, sources, cveLinks } from './common.js';
 
 // "New" means it reached the page after your previous visit ended. A visit ends after 30 idle minutes.
 const visit = store.get('visit', { since: 0, active: 0 });
@@ -67,9 +67,10 @@ function render() {
   const list = feed.stories.filter((s) => inField(s) && (!onlyNew || isNew(s)));
   const of = (st) => list.filter((s) => s.status === st);
 
-  $('filters').replaceChildren(...FIELDS.map(([id, name]) => {
+  $('filters').replaceChildren(...FIELDS.map((f) => {
+    const [id] = f;
     const n = feed.stories.filter((s) => s.status !== 'earlier' && (id === 'all' || s.category === id)).length;
-    return el('button', { 'aria-pressed': String(field === id), onclick: () => { field = id; store.set('field', id); render(); scrollTo(0, 0); } }, name, el('span', {}, n));
+    return el('button', { 'aria-pressed': String(field === id), onclick: () => { field = id; store.set('field', id); render(); scrollTo(0, 0); } }, fieldName(f), el('span', {}, n));
   }));
 
   const fresh = feed.stories.filter((s) => isNew(s) && inField(s)).length;
@@ -102,7 +103,7 @@ function status(offline) {
   const when = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : `${plural(Math.round(mins / 60), 'hour')} ago`;
   $('status').textContent = offline ? `Updated ${when}. Could not check for anything newer.`
     : feed.error ? `Updated ${when}. The last check failed; trying again soon.`
-    : mins > 180 ? `Updated ${when}. Updates are running late.`
+    : mins > 90 ? `Updated ${when}. Updates are running late.`
     : `Updated ${when} from ${feed.stats.articles.toLocaleString()} articles`;
 }
 

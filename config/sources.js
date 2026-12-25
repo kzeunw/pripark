@@ -1,7 +1,7 @@
 // Everything the newsletter listens to. Edit freely, then run `npm run check-sources`.
 //
 // weight   0..1  how much an appearance here counts (editorial selectivity + reliability)
-// cat      security | ai | dev | general   (a hint; the final category is voted per story)
+// cat      security | ai | dev | cloud | general   (a hint; the final category is voted per story)
 // primary  true for first-party sources (vendors, projects, agencies)
 // paywall  true if readers will usually hit a wall (avoided as the main link)
 
@@ -58,13 +58,13 @@ export const FEEDS = [
   f('lwn', 'LWN.net', 'https://lwn.net/headlines/rss', 'dev', 0.75),
   f('newstack', 'The New Stack', 'https://thenewstack.io/feed/', 'dev', 0.55),
   f('sovflow', 'Stack Overflow', 'https://stackoverflow.blog/feed/', 'dev', 0.45),
-  f('cloudflare', 'Cloudflare', 'https://blog.cloudflare.com/rss/', 'dev', 0.75, { primary: true }),
+  f('cloudflare', 'Cloudflare', 'https://blog.cloudflare.com/rss/', 'cloud', 0.8, { primary: true }),
   f('rust', 'Rust Blog', 'https://blog.rust-lang.org/feed.xml', 'dev', 0.75, { primary: true }),
   f('go', 'Go Blog', 'https://go.dev/blog/feed.atom', 'dev', 0.75, { primary: true }),
   f('node', 'Node.js', 'https://nodejs.org/en/feed/blog.xml', 'dev', 0.55, { primary: true }),
   f('python', 'Python Insider', 'https://blog.python.org/feeds/posts/default', 'dev', 0.65, { primary: true }),
-  f('k8s', 'Kubernetes', 'https://kubernetes.io/feed.xml', 'dev', 0.55, { primary: true }),
-  f('aws', 'AWS News', 'https://aws.amazon.com/blogs/aws/feed/', 'dev', 0.55, { primary: true }),
+  f('k8s', 'Kubernetes', 'https://kubernetes.io/feed.xml', 'cloud', 0.75, { primary: true }),
+  f('aws', 'AWS News', 'https://aws.amazon.com/blogs/aws/feed/', 'cloud', 0.55, { primary: true }),
   f('webkit', 'WebKit', 'https://webkit.org/feed/atom/', 'dev', 0.55, { primary: true }),
   f('chrome', 'Chrome for Developers', 'https://developer.chrome.com/static/blog/feed.xml', 'dev', 0.5, { primary: true }),
   f('pragmatic', 'The Pragmatic Engineer', 'https://newsletter.pragmaticengineer.com/feed', 'dev', 0.8, { person: 'gergely' }),
@@ -74,6 +74,25 @@ export const FEEDS = [
   f('msdev', 'Microsoft DevBlogs', 'https://devblogs.microsoft.com/feed/', 'dev', 0.45, { primary: true }),
   f('metaeng', 'Engineering at Meta', 'https://engineering.fb.com/feed/', 'dev', 0.65, { primary: true }),
   f('netflix', 'Netflix TechBlog', 'https://netflixtechblog.com/feed', 'dev', 0.6, { primary: true }),
+
+  // --- Cloud & infrastructure
+  f('cncf', 'CNCF', 'https://www.cncf.io/feed/', 'cloud', 0.45, { primary: true }),
+  f('gcloud', 'Google Cloud', 'https://cloudblog.withgoogle.com/rss/', 'cloud', 0.45, { primary: true, publisher: 'cloud.google.com' }),
+  f('azure', 'Microsoft Azure', 'https://azure.microsoft.com/en-us/blog/feed/', 'cloud', 0.45, { primary: true }),
+  f('awsarch', 'AWS Architecture', 'https://aws.amazon.com/blogs/architecture/feed/', 'cloud', 0.4, { primary: true }),
+  f('hashicorp', 'HashiCorp', 'https://www.hashicorp.com/blog/feed.xml', 'cloud', 0.55, { primary: true }),
+  f('docker', 'Docker', 'https://www.docker.com/blog/feed/', 'cloud', 0.45, { primary: true }),
+  f('grafana', 'Grafana Labs', 'https://grafana.com/blog/index.xml', 'cloud', 0.4, { primary: true }),
+  f('fly', 'Fly.io', 'https://fly.io/blog/feed.xml', 'cloud', 0.55, { primary: true }),
+  f('tailscale', 'Tailscale', 'https://tailscale.com/blog/index.xml', 'cloud', 0.5, { primary: true }),
+  f('planetscale', 'PlanetScale', 'https://planetscale.com/blog/feed.atom', 'cloud', 0.5, { primary: true }),
+  f('clickhouse', 'ClickHouse', 'https://clickhouse.com/rss.xml', 'cloud', 0.4, { primary: true }),
+  f('percona', 'Percona', 'https://www.percona.com/blog/feed/', 'cloud', 0.4, { primary: true }),
+  f('istio', 'Istio', 'https://istio.io/latest/feed.xml', 'cloud', 0.5, { primary: true }),
+  f('lwia', 'Last Week in AWS', 'https://www.lastweekinaws.com/feed/', 'cloud', 0.6, { person: 'quinnypig' }),
+  f('dcd', 'Data Center Dynamics', 'https://www.datacenterdynamics.com/en/rss/', 'cloud', 0.55),
+  f('reg-off', 'The Register', 'https://www.theregister.com/off_prem/headlines.atom', 'cloud', 0.65, { publisher: 'theregister.com' }),
+  f('reg-on', 'The Register', 'https://www.theregister.com/on_prem/headlines.atom', 'cloud', 0.65, { publisher: 'theregister.com' }),
 
   // --- Specialist sources: rarely viral, often exactly what a practitioner must not miss
   f('osssec', 'oss-security', 'https://seclists.org/rss/oss-sec.rss', 'security', 0.6, { primary: true }),
@@ -87,16 +106,30 @@ export const FEEDS = [
   f('raschka', 'Sebastian Raschka', 'https://magazine.sebastianraschka.com/feed', 'ai', 0.75),
   f('alignment', 'Alignment Forum', 'https://www.alignmentforum.org/feed.xml', 'ai', 0.6),
   f('bair', 'Berkeley AI Research', 'https://bair.berkeley.edu/blog/feed.xml', 'ai', 0.75, { primary: true }),
-  f('postgres', 'PostgreSQL', 'https://www.postgresql.org/news.rss', 'dev', 0.55, { primary: true }),
+  f('postgres', 'PostgreSQL', 'https://www.postgresql.org/news.rss', 'cloud', 0.55, { primary: true }),
   f('typescript', 'TypeScript', 'https://devblogs.microsoft.com/typescript/feed/', 'dev', 0.75, { primary: true }),
 
   // --- Releases: only final x.y.0 versions are kept. `release` is the display name.
   f('rel-linux', 'kernel.org', 'https://www.kernel.org/feeds/kdist.xml', 'dev', 0.8, { primary: true, release: 'Linux' }),
   f('rel-python', 'Python', 'https://github.com/python/cpython/tags.atom', 'dev', 0.8, { primary: true, release: 'Python', publisher: 'python.org' }),
   f('rel-react', 'React', 'https://github.com/facebook/react/releases.atom', 'dev', 0.75, { primary: true, release: 'React', publisher: 'react.dev' }),
-  f('rel-k8s', 'Kubernetes', 'https://github.com/kubernetes/kubernetes/releases.atom', 'dev', 0.75, { primary: true, release: 'Kubernetes', publisher: 'kubernetes.io' }),
+  f('rel-k8s', 'Kubernetes', 'https://github.com/kubernetes/kubernetes/releases.atom', 'cloud', 0.75, { primary: true, release: 'Kubernetes', publisher: 'kubernetes.io' }),
   f('rel-vllm', 'vLLM', 'https://github.com/vllm-project/vllm/releases.atom', 'ai', 0.6, { primary: true, release: 'vLLM', publisher: 'vllm.ai' }),
   f('rel-tf', 'Transformers', 'https://github.com/huggingface/transformers/releases.atom', 'ai', 0.55, { primary: true, release: 'Transformers', publisher: 'huggingface.co' }),
+
+  f('rel-tform', 'Terraform', 'https://github.com/hashicorp/terraform/releases.atom', 'cloud', 0.65, { primary: true, release: 'Terraform', publisher: 'hashicorp.com' }),
+  f('rel-tofu', 'OpenTofu', 'https://github.com/opentofu/opentofu/releases.atom', 'cloud', 0.6, { primary: true, release: 'OpenTofu', publisher: 'opentofu.org' }),
+  f('rel-docker', 'Docker Engine', 'https://github.com/moby/moby/releases.atom', 'cloud', 0.65, { primary: true, release: 'Docker Engine', publisher: 'docker.com' }),
+  f('rel-ctrd', 'containerd', 'https://github.com/containerd/containerd/releases.atom', 'cloud', 0.5, { primary: true, release: 'containerd', publisher: 'containerd.io' }),
+  f('rel-helm', 'Helm', 'https://github.com/helm/helm/releases.atom', 'cloud', 0.55, { primary: true, release: 'Helm', publisher: 'helm.sh' }),
+  f('rel-prom', 'Prometheus', 'https://github.com/prometheus/prometheus/releases.atom', 'cloud', 0.5, { primary: true, release: 'Prometheus', publisher: 'prometheus.io' }),
+  f('rel-graf', 'Grafana', 'https://github.com/grafana/grafana/releases.atom', 'cloud', 0.5, { primary: true, release: 'Grafana', publisher: 'grafana.com' }),
+  f('rel-argo', 'Argo CD', 'https://github.com/argoproj/argo-cd/releases.atom', 'cloud', 0.5, { primary: true, release: 'Argo CD', publisher: 'argoproj.io' }),
+  f('rel-cilium', 'Cilium', 'https://github.com/cilium/cilium/releases.atom', 'cloud', 0.5, { primary: true, release: 'Cilium', publisher: 'cilium.io' }),
+  f('rel-envoy', 'Envoy', 'https://github.com/envoyproxy/envoy/releases.atom', 'cloud', 0.5, { primary: true, release: 'Envoy', publisher: 'envoyproxy.io' }),
+  f('rel-etcd', 'etcd', 'https://github.com/etcd-io/etcd/releases.atom', 'cloud', 0.5, { primary: true, release: 'etcd', publisher: 'etcd.io' }),
+  f('rel-redis', 'Redis', 'https://github.com/redis/redis/releases.atom', 'cloud', 0.6, { primary: true, release: 'Redis', publisher: 'redis.io' }),
+  f('rel-valkey', 'Valkey', 'https://github.com/valkey-io/valkey/releases.atom', 'cloud', 0.55, { primary: true, release: 'Valkey', publisher: 'valkey.io' }),
 
   // --- Tech at large (these mostly provide cross-confirmation and the "huge" stories)
   f('techcrunch', 'TechCrunch', 'https://techcrunch.com/feed/', 'general', 0.7, { publisher: 'techcrunch.com' }),
@@ -125,6 +158,19 @@ export const RADARS = {
   hfPapers: 'https://huggingface.co/api/daily_papers?limit=50',
   kev: 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
   mastodonTrends: ['infosec.exchange', 'hachyderm.io', 'fosstodon.org', 'mastodon.social'],
+};
+
+// Status pages of the services much of the internet runs on. Only serious incidents count
+// (see `outages` in src/collect.js). The first list all use the same Statuspage format.
+export const STATUS_PAGES = {
+  GitHub: 'www.githubstatus.com', Cloudflare: 'www.cloudflarestatus.com', npm: 'status.npmjs.org', PyPI: 'status.python.org',
+  DigitalOcean: 'status.digitalocean.com', Linode: 'status.linode.com', Vercel: 'www.vercel-status.com', Netlify: 'www.netlifystatus.com',
+  MongoDB: 'status.mongodb.com', Snowflake: 'status.snowflake.com', Atlassian: 'status.atlassian.com', OpenAI: 'status.openai.com', Claude: 'status.claude.com',
+};
+export const CLOUD_STATUS = {
+  aws: 'https://status.aws.amazon.com/rss/all.rss',
+  azure: 'https://rssfeed.azure.status.microsoft/en-us/status/feed/',
+  gcp: 'https://status.cloud.google.com/incidents.json',
 };
 
 // People and newsrooms worth listening to. `person` links one human across networks so
@@ -164,7 +210,10 @@ export const BLUESKY = [
   b('danabra.mov', 'Dan Abramov', 'dev', 0.7),
   b('steveklabnik.com', 'Steve Klabnik', 'dev', 0.75),
   b('jakearchibald.com', 'Jake Archibald', 'dev', 0.65),
-  b('kelseyhightower.com', 'Kelsey Hightower', 'dev', 0.75),
+  b('kelseyhightower.com', 'Kelsey Hightower', 'cloud', 0.75),
+  b('quinnypig.com', 'Corey Quinn', 'cloud', 0.75, { person: 'quinnypig' }),
+  b('charity.wtf', 'Charity Majors', 'cloud', 0.75),
+  b('norootcause.surfingcomplexity.com', 'Lorin Hochstein', 'cloud', 0.7),
   b('antirez.bsky.social', 'Salvatore Sanfilippo', 'dev', 0.8),
   b('b0rk.jvns.ca', 'Julia Evans', 'dev', 0.65, { person: 'b0rk' }),
   b('rich-harris.dev', 'Rich Harris', 'dev', 0.7),
@@ -209,6 +258,6 @@ export const MASTODON = [
 
 /** Domains whose links we never treat as a story or offer as the main link. */
 export const NOT_ARTICLES =
-  /(^|\.)(x\.com|twitter\.com|bsky\.app|youtube\.com|youtu\.be|reddit\.com|facebook\.com|instagram\.com|linkedin\.com|threads\.net|threads\.com|t\.co|news\.google\.com|techmeme\.com|giphy\.com|tenor\.com|imgur\.com|spotify\.com|amazon\.com|amzn\.to|patreon\.com|eventbrite\.com|discord\.gg|discord\.com|twitch\.tv|flipboard\.com|bit\.ly|buff\.ly|ow\.ly|dlvr\.it|trib\.al|lnkd\.in|tinyurl\.com|newsthump\.com|theonion\.com|babylonbee\.com)$/;
+  /(^|\.)(x\.com|twitter\.com|bsky\.app|youtube\.com|youtu\.be|reddit\.com|facebook\.com|instagram\.com|linkedin\.com|threads\.net|threads\.com|t\.co|news\.google\.com|techmeme\.com|giphy\.com|tenor\.com|imgur\.com|spotify\.com|(?<!aws\.)amazon\.com|amzn\.to|patreon\.com|eventbrite\.com|discord\.gg|discord\.com|twitch\.tv|flipboard\.com|bit\.ly|buff\.ly|ow\.ly|dlvr\.it|trib\.al|lnkd\.in|tinyurl\.com|newsthump\.com|theonion\.com|babylonbee\.com)$/;
 
 export const PAYWALLED = /(^|\.)(nytimes\.com|bloomberg\.com|theinformation\.com|wsj\.com|ft\.com|washingtonpost\.com|economist\.com|businessinsider\.com)$/;

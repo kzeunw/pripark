@@ -18,7 +18,7 @@ import { readJson, writeJson } from './store.js';
 import { cleanLead } from './summary.js';
 import { urlKey } from './text.js';
 
-const CATS = new Set(['security', 'ai', 'dev', 'general']);
+const CATS = new Set(['security', 'ai', 'dev', 'cloud', 'general']);
 const MAX = { headline: 110, summary: 520, why: 160 };
 
 /** Overlay saved edits on a machine-made feed. Pure; used by the server on every request. */

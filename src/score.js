@@ -19,22 +19,28 @@ export const TUNING = {
   liveHours: 72, // older stories can only appear under Earlier
   earlier: 0.36, // how hot a story must have been to be kept as a catch-up item
   trending: 0.27,
-  general: 0.42, // stories outside the three fields must be this hot to appear
+  general: 0.42, // stories outside the four fields must be this hot to appear
   breaking: 0.5,
   merit: 0.45,
+  cloudMerit: 0.36, // infrastructure news is rarely shared widely, so good first-party posts need less
 };
 
+// Product names make up most of the cloud vocabulary, so its words say less about the subject:
+// a breach at a cloud company is security news.
+const LEX = { security: 0.75, ai: 0.75, dev: 0.75, cloud: 0.6 };
+
 function categorise(c) {
-  const votes = { security: 0, ai: 0, dev: 0 };
+  const votes = { security: 0, ai: 0, dev: 0, cloud: 0 };
   for (const m of c.members) if (m.a.cat) votes[m.a.cat] += 0.8 * m.a.weight;
   const titles = c.members.map((m) => m.a.title).join(' \n ');
   const leads = c.members.map((m) => m.a.text.slice(0, 280)).join(' \n ');
   const n = c.members.length;
   const count = (re, s) => (s.match(re) ?? []).length;
   const lex = {};
-  for (const cat of ['security', 'ai', 'dev', 'general']) lex[cat] = (count(LEXICON[cat], titles) + 0.3 * count(LEXICON[cat], leads)) / n;
-  for (const cat of ['security', 'ai', 'dev']) votes[cat] = votes[cat] / n + 0.75 * Math.min(2, lex[cat]);
+  for (const cat of [...Object.keys(votes), 'general']) lex[cat] = (count(LEXICON[cat], titles) + 0.3 * count(LEXICON[cat], leads)) / n;
+  for (const cat of Object.keys(votes)) votes[cat] = votes[cat] / n + LEX[cat] * Math.min(2, lex[cat]);
   if (c.signals.some((s) => s.platform === 'kev')) votes.security += 1.5;
+  if (c.members.some((m) => m.a.kind === 'outage')) votes.cloud += 1.5;
   const [top, v] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
   const fromTech = c.members.some((m) => m.a.feed);
   if (v < 0.6 && c.signals.some((s) => s.platform === 'lobsters')) return { cat: 'dev', techy: true, votes };
@@ -123,9 +129,11 @@ export function scoreStory(c, now = Date.now()) {
   // Merit ignores popularity. It asks who published it and what it is.
   const best = Math.max(...c.members.map((m) => m.a.weight * (m.a.primary ? 1 : 0.8)));
   const release = c.members.some((m) => m.a.kind === 'release' || (m.a.primary && m.a.weight >= 0.55 && isRelease(m.a.title)));
+  const outage = c.members.some((m) => m.a.kind === 'outage');
   const paper = c.members.some((m) => m.a.kind === 'paper');
   let merit = 0.5 * best + 0.9 * Math.min(0.3, impact) + 0.12 * coverage + 0.18 * social + 0.14 * voice;
   if (kev) merit = Math.max(merit, 0.72);
+  if (outage) merit = Math.max(merit, 0.6);
   if (release) merit = Math.max(merit, 0.35 + 0.45 * best);
   if (paper) merit = 0.25 + 0.55 * crowd.hf + 0.15 * voice;
   const meritLife = kev || release ? 96 : 48;
@@ -140,7 +148,7 @@ export function scoreStory(c, now = Date.now()) {
     const live = age <= TUNING.liveHours;
     if (live && heat >= TUNING.breaking && sinceFirst <= 14 && outlets >= 3) status = 'breaking';
     else if (live && heat >= bar) status = 'trending';
-    else if (live && merit >= TUNING.merit && cat !== 'general') status = 'radar';
+    else if (live && merit >= (cat === 'cloud' ? TUNING.cloudMerit : TUNING.merit) && cat !== 'general') status = 'radar';
     else if (peak >= bar + TUNING.earlier - TUNING.trending || (release && age > TUNING.liveHours)) status = 'earlier';
   }
 

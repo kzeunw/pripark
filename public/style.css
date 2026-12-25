@@ -29,6 +29,7 @@ h1 { margin: 0; color: var(--ink); font: 650 34px/1.1 "Segoe UI Variable Display
 header { display: contents; }
 #filters { position: sticky; top: 0; z-index: 2; display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; margin-top: 14px; background: var(--bg); border-bottom: 1px solid var(--rule); }
 #filters button { flex: none; min-height: 46px; font-size: 15px; color: var(--quiet); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+#filters i { font-style: normal; }
 #filters button:hover { color: var(--ink); }
 #filters button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
 #filters span { font-size: 13px; font-weight: 400; color: var(--quiet); margin-left: 3px; font-variant-numeric: tabular-nums; }
@@ -112,6 +113,8 @@ h1 span { font-weight: 400; color: var(--quiet); }
 #older button { min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 footer p a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 @media (max-width: 620px) {
+  #filters { gap: 16px; }
+  #filters i, #filters span { display: none; }
   :root { --rail: 0px; }
   .top { padding-top: 24px; }
   article, details.catch > summary { display: block; }

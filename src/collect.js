@@ -2,10 +2,11 @@
 //   articles: { key, url, title, text, publisher, name, cat, weight, primary, paywall, published, feed }
 //   signals:  { platform, key?|title?|cve?, value, ... }   (attention paid to an article or topic)
 
+import { createHash } from 'node:crypto';
 import { fetchText, fetchJson, mapLimit } from './http.js';
 import { parseFeed, toText, decodeEntities } from './feed.js';
 import { urlKey, cleanUrl, domainOf, isHttp } from './text.js';
-import { FEEDS, RADARS, BLUESKY, MASTODON, NOT_ARTICLES, PAYWALLED } from '../config/sources.js';
+import { FEEDS, RADARS, STATUS_PAGES, CLOUD_STATUS, BLUESKY, MASTODON, NOT_ARTICLES, PAYWALLED } from '../config/sources.js';
 
 const HOUR = 36e5;
 const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
@@ -59,7 +60,7 @@ async function readFeed(src, state) {
 /** Keep final x.y.0 (or x.y) versions only: no patches, alphas, nightlies or CI tags. */
 function finalRelease(e, product) {
   const v = /^\D{0,20}?v?(\d+\.\d+(?:\.\d+)?)(?![\w.]*(?:a|b|rc|alpha|beta|dev)\d*)(?=$|[\s:(,])/i.exec(e.title)?.[1];
-  if (!v || /alpha|beta|\brc\b|-rc|preview|stable|longterm|next|canary/i.test(e.title) || /^\d+\.\d+\.[1-9]/.test(v)) return [];
+  if (!v || /alpha|beta|\brc\b|-rc|preview|stable|longterm|next|canary|\bapi\b|\bclient\b/i.test(e.title) || /^\d+\.\d+\.[1-9]/.test(v)) return [];
   return [{ ...e, title: `${product} ${v} released` }];
 }
 
@@ -155,6 +156,49 @@ const radars = {
   },
 };
 
+const lasted = (from, to) => {
+  const m = Math.round((to - from) / 6e4);
+  return m < 90 ? `${m} minutes` : `${Math.round(m / 60)} hours`;
+};
+
+/** A provider's own report of a serious incident: still going on, or at least half an hour long. */
+export function outage({ provider, title, detail = '', parts = [], url, start, end }, now = Date.now()) {
+  if (!start || now - start > 7 * 24 * HOUR || (end && end - start < HOUR / 2)) return [];
+  const affected = parts.length ? ` Affected: ${parts.slice(0, 5).join(', ')}.` : '';
+  return [{
+    key: urlKey(url), url, title: `${provider} incident: ${toText(title)}`,
+    text: clip(`${end ? `Resolved after ${lasted(start, end)}.` : 'Not resolved at the last check.'}${affected} ${toText(detail)}`.trim(), 900),
+    publisher: domainOf(url), name: `${provider} status`, cat: 'cloud', weight: 0.6, primary: true, paywall: false, published: start, kind: 'outage', feed: true,
+  }];
+}
+
+async function statusPage(provider, host) {
+  const { json } = await fetchJson(`https://${host}/api/v2/incidents.json`, { timeout: 10000 });
+  return json.incidents.filter((i) => i.impact === 'major' || i.impact === 'critical').flatMap((i) => outage({
+    provider, title: i.name, url: `https://${host}/incidents/${i.id}`, parts: (i.components ?? []).map((c) => c.name),
+    detail: (i.incident_updates ?? []).map((u) => u.body ?? '').sort((a, b) => b.length - a.length)[0],
+    start: Date.parse(i.created_at), end: Date.parse(i.resolved_at) || null,
+  }));
+}
+
+const cloudStatus = {
+  async aws() {
+    return parseFeed((await fetchText(CLOUD_STATUS.aws)).text).filter((e) => /^service (disruption|degradation)/i.test(e.title)).flatMap((e) =>
+      outage({ provider: 'AWS', title: e.title.replace(/^[^:]*:\s*/, ''), detail: e.text, url: `https://health.aws.amazon.com/health/status?id=${e.published}`, start: e.published }));
+  },
+  async azure() {
+    return parseFeed((await fetchText(CLOUD_STATUS.azure)).text).flatMap((e) =>
+      outage({ provider: 'Azure', title: e.title, detail: e.text, url: `https://azure.status.microsoft/en-us/status?id=${e.published}`, start: e.published }));
+  },
+  async gcp() {
+    const { json } = await fetchJson(CLOUD_STATUS.gcp);
+    return json.filter((i) => /DISRUPTION|OUTAGE/.test(i.status_impact)).flatMap((i) => outage({
+      provider: 'Google Cloud', title: i.service_name === 'Multiple Products' ? 'multiple products affected' : `${i.service_name} affected`, detail: i.external_desc,
+      url: `https://status.cloud.google.com/${i.uri}`, start: Date.parse(i.begin), end: Date.parse(i.end) || null,
+    }));
+  },
+};
+
 async function mastodonTrends(host) {
   const { json } = await fetchJson(`https://${host}/api/v1/trends/links?limit=20`);
   const out = { articles: [], signals: [] };
@@ -220,12 +264,17 @@ async function mastodonAccount(acc) {
 
 /** Fetch everything. Failures are reported per source and never abort the run. */
 export async function collect(state) {
-  state.validators ??= {};
+  // After an edit to the sources, read every feed in full once so the new settings take effect.
+  const setup = createHash('sha1').update(JSON.stringify(FEEDS)).digest('hex');
+  if (state.setup !== setup) state.validators = {};
+  state.setup = setup;
   state.seenSources ??= {};
   const jobs = [
     ...FEEDS.map((s) => ({ id: s.id, name: s.name, group: 'feed', run: async () => ({ articles: await readFeed(s, state), signals: [] }) })),
     ...Object.entries(radars).map(([id, run]) => ({ id, name: id, group: 'radar', run })),
     ...RADARS.mastodonTrends.map((h) => ({ id: `trends:${h}`, name: `Mastodon trends (${h})`, group: 'radar', run: () => mastodonTrends(h) })),
+    ...Object.entries(STATUS_PAGES).map(([p, h]) => ({ id: `status:${h}`, name: `${p} status`, group: 'status', run: async () => ({ articles: await statusPage(p, h), signals: [] }) })),
+    ...Object.entries(cloudStatus).map(([id, run]) => ({ id: `status:${id}`, name: `${id} status`, group: 'status', run: async () => ({ articles: await run(), signals: [] }) })),
     ...BLUESKY.map((a) => ({ id: `bsky:${a.handle}`, name: `${a.name} on Bluesky`, group: 'account', run: () => blueskyAccount(a) })),
     ...MASTODON.map((a) => ({ id: `masto:${a.host}/${a.id}`, name: `${a.name} on Mastodon`, group: 'account', run: () => mastodonAccount(a) })),
   ];
